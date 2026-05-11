@@ -2,6 +2,7 @@ import os
 import logging
 
 import fitz  # PyMuPDF
+from PIL import Image
 
 from .config import DEFAULT_DPI
 
@@ -22,10 +23,10 @@ def pdf_to_image(pdf_path: str, output_dir: str, page: int = 0, dpi: int = DEFAU
 
     Raises:
         FileNotFoundError: PDF文件不存在
-        ValueError: 页码超出范围
-        RuntimeError: PDF损坏或无法渲染
+        ValueError: 页码超出范围或DPI无效
     """
-    from PIL import Image
+    if dpi <= 0:
+        raise ValueError(f"DPI必须为正数，当前值为{dpi}")
 
     if not os.path.isfile(pdf_path):
         raise FileNotFoundError(f"PDF文件不存在: {pdf_path}")
@@ -33,14 +34,15 @@ def pdf_to_image(pdf_path: str, output_dir: str, page: int = 0, dpi: int = DEFAU
     os.makedirs(output_dir, exist_ok=True)
 
     doc = fitz.open(pdf_path)
-    if page < 0 or page >= len(doc):
-        doc.close()
-        raise ValueError(f"页码 {page} 超出范围（共{len(doc)}页）")
+    try:
+        if page < 0 or page >= len(doc):
+            raise ValueError(f"页码 {page} 超出范围（共{len(doc)}页）")
 
-    page_obj = doc[page]
-    matrix = fitz.Matrix(dpi / 72, dpi / 72)
-    pix = page_obj.get_pixmap(matrix=matrix)
-    doc.close()
+        page_obj = doc[page]
+        matrix = fitz.Matrix(dpi / 72, dpi / 72)
+        pix = page_obj.get_pixmap(matrix=matrix)
+    finally:
+        doc.close()
 
     img = Image.frombytes("RGB", [pix.width, pix.height], pix.samples)
 

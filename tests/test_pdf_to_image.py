@@ -40,3 +40,18 @@ def test_pdf_to_image_file_not_found(tmp_path):
 def test_pdf_to_image_page_out_of_range(sample_pdf, tmp_path):
     with pytest.raises(ValueError):
         pdf_to_image(sample_pdf, str(tmp_path), page=999)
+
+
+def test_pdf_to_image_negative_page(sample_pdf, tmp_path):
+    with pytest.raises(ValueError):
+        pdf_to_image(sample_pdf, str(tmp_path), page=-1)
+
+
+def test_pdf_to_image_invalid_dpi(sample_pdf, tmp_path):
+    with pytest.raises(ValueError):
+        pdf_to_image(sample_pdf, str(tmp_path), dpi=0)
+
+
+def test_pdf_to_image_negative_dpi(sample_pdf, tmp_path):
+    with pytest.raises(ValueError):
+        pdf_to_image(sample_pdf, str(tmp_path), dpi=-300)
