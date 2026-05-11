@@ -1,4 +1,3 @@
-import os
 import logging
 
 MODEL_NAME = "qwen3.5-omni-plus"
