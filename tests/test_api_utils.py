@@ -1,7 +1,7 @@
 import pytest
 from PIL import Image
 
-from src.api_utils import retry, pil_to_base64, DEFAULT_RETRYABLE
+from src.api_utils import retry, pil_to_data_url, DEFAULT_RETRYABLE
 
 
 def test_retry_success_first_try():
@@ -77,15 +77,15 @@ def test_retry_passes_arguments():
     assert add(3, 4) == 7
 
 
-def test_pil_to_base64():
+def test_pil_to_data_url():
     img = Image.new("RGB", (10, 10), color="red")
-    b64 = pil_to_base64(img)
-    assert isinstance(b64, str)
-    assert len(b64) > 0
+    url = pil_to_data_url(img)
+    assert isinstance(url, str)
+    assert url.startswith("data:image/png;base64,")
 
 
-def test_pil_to_base64_jpeg_format():
+def test_pil_to_data_url_jpeg_format():
     img = Image.new("RGB", (10, 10))
-    b64 = pil_to_base64(img, image_format="JPEG")
-    assert isinstance(b64, str)
-    assert len(b64) > 0
+    url = pil_to_data_url(img, image_format="JPEG")
+    assert isinstance(url, str)
+    assert url.startswith("data:image/jpeg;base64,")

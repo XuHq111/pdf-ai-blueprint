@@ -11,7 +11,6 @@ from .config import RETRY_COUNT, RETRY_BASE_DELAY
 
 logger = logging.getLogger(__name__)
 
-
 # 默认可重试异常：网络错误、超时、API服务端错误
 DEFAULT_RETRYABLE = (ConnectionError, TimeoutError, RuntimeError)
 
@@ -48,8 +47,10 @@ def retry(
     return decorator
 
 
-def pil_to_base64(img: Image.Image, image_format: str = "PNG") -> str:
-    """将PIL.Image编码为base64字符串"""
+def pil_to_data_url(img: Image.Image, image_format: str = "PNG") -> str:
+    """将PIL.Image编码为 data URL（OpenAI视觉API格式）"""
     buf = BytesIO()
     img.save(buf, format=image_format)
-    return base64.b64encode(buf.getvalue()).decode("utf-8")
+    b64 = base64.b64encode(buf.getvalue()).decode("utf-8")
+    mime = "image/png" if image_format.upper() == "PNG" else f"image/{image_format.lower()}"
+    return f"data:{mime};base64,{b64}"

@@ -1,6 +1,8 @@
 import os
 import logging
 
+from openai import OpenAI
+
 # 从 local_config.py 加载 API Key（不提交到仓库）
 try:
     from local_config import DASHSCOPE_API_KEY  # type: ignore
@@ -8,6 +10,7 @@ try:
 except ImportError:
     pass  # 允许通过环境变量等其他方式配置
 
+API_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
 MODEL_NAME = "qwen3.5-omni-plus"
 MAX_PIXELS = 4_000_000
 CROP_PADDING = 20
@@ -16,6 +19,14 @@ DEFAULT_PAGE = 0
 DEFAULT_OUTPUT_DIR = "./out"
 RETRY_COUNT = 3
 RETRY_BASE_DELAY = 1  # seconds, exponential backoff: 1, 2, 4
+
+
+def get_client() -> OpenAI:
+    return OpenAI(
+        api_key=os.environ["DASHSCOPE_API_KEY"],
+        base_url=API_BASE_URL,
+    )
+
 
 SYSTEM_PROMPT_LOCATE = (
     "你是一个专业的工程图纸分析助手。你的任务是识别PDF工程线束图中的文字区域，"
@@ -51,6 +62,7 @@ USER_PROMPT_RECOGNIZE = (
     "请输出图片中的所有文字。如果图片是表格，使用制表符分隔单元格；"
     "如果是普通文字，每行直接换行。不要输出任何额外信息。"
 )
+
 
 def setup_logging(level: int = logging.INFO) -> None:
     logging.basicConfig(

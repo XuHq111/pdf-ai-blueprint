@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__filesystem__read_text_file",
+      "Bash(git *)",
+      "mcp__filesystem__directory_tree",
+      "mcp__filesystem__search_files",
+      "Bash(pip list *)",
+      "Bash(findstr /i \"PyMuPDF Pillow numpy pytest\")",
+      "mcp__filesystem__create_directory",
+      "Bash(pip install *)",
+      "Bash(python -m pytest tests/test_pdf_to_image.py -v)",
+      "mcp__filesystem__list_allowed_directories",
+      "mcp__filesystem__write_file",
+      "Bash(python -m pytest tests/test_api_utils.py -v)",
+      "Bash(python *)",
+      "mcp__filesystem__list_directory",
+      "Bash(Get-ChildItem E:PyProjectsPDF-agent *)"
+    ]
+  }
+}
