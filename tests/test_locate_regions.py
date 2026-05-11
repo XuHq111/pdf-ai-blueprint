@@ -53,6 +53,18 @@ def test_parse_regions_skips_invalid():
     assert len(regions) == 1
 
 
+def test_parse_regions_invalid_json_raises():
+    with pytest.raises(ValueError, match="无法解析为JSON"):
+        _parse_regions("not valid json at all")
+
+
+def test_parse_regions_dict_wrapped():
+    content = json.dumps({"areas": [{"type": "table", "bbox": [0.1, 0.2, 0.8, 0.6]}]})
+    regions = _parse_regions(content)
+    assert len(regions) == 1
+    assert regions[0]["type"] == "table"
+
+
 @mock.patch("src.locate_regions._call_locate_api")
 def test_locate_regions_integration(mock_api, tmp_path):
     mock_api.return_value = json.dumps([
@@ -62,6 +74,13 @@ def test_locate_regions_integration(mock_api, tmp_path):
     regions = locate_regions(img, str(tmp_path))
     assert len(regions) == 1
     assert regions[0]["type"] == "table"
-    # 验证降采样图已保存
     import os
     assert os.path.isfile(os.path.join(str(tmp_path), "page_0_downsampled.png"))
+
+
+@mock.patch("src.locate_regions._call_locate_api")
+def test_locate_regions_empty_result(mock_api, tmp_path):
+    mock_api.return_value = json.dumps([])
+    img = Image.new("RGB", (1000, 1000))
+    regions = locate_regions(img, str(tmp_path))
+    assert regions == []
