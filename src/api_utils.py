@@ -1,4 +1,5 @@
 import time
+import random
 import logging
 import base64
 from io import BytesIO
@@ -11,8 +12,19 @@ from .config import RETRY_COUNT, RETRY_BASE_DELAY
 logger = logging.getLogger(__name__)
 
 
-def retry(max_retries: int = RETRY_COUNT, base_delay: float = RETRY_BASE_DELAY):
-    """API调用重试装饰器，指数退避：delay * 2^attempt"""
+# 默认可重试异常：网络错误、超时、API服务端错误
+DEFAULT_RETRYABLE = (ConnectionError, TimeoutError, RuntimeError)
+
+
+def retry(
+    max_retries: int = RETRY_COUNT,
+    base_delay: float = RETRY_BASE_DELAY,
+    retryable_exceptions: tuple = DEFAULT_RETRYABLE,
+):
+    """API调用重试装饰器，指数退避+随机抖动。
+
+    仅重试 retryable_exceptions 中指定的异常类型，其他异常直接抛出。
+    """
     def decorator(func):
         @wraps(func)
         def wrapper(*args, **kwargs):
@@ -20,12 +32,13 @@ def retry(max_retries: int = RETRY_COUNT, base_delay: float = RETRY_BASE_DELAY):
             for attempt in range(max_retries + 1):
                 try:
                     return func(*args, **kwargs)
-                except Exception as e:
+                except retryable_exceptions as e:
                     last_error = e
                     if attempt < max_retries:
-                        delay = base_delay * (2 ** attempt)
+                        # 指数退避 + 随机抖动（避免惊群效应）
+                        delay = base_delay * (2 ** attempt) + random.uniform(0, 1)
                         logger.warning(
-                            "API调用失败 (第%d/%d次): %s，%d秒后重试",
+                            "API调用失败 (第%d/%d次): %s，%.1f秒后重试",
                             attempt + 1, max_retries, e, delay,
                         )
                         time.sleep(delay)
@@ -35,8 +48,8 @@ def retry(max_retries: int = RETRY_COUNT, base_delay: float = RETRY_BASE_DELAY):
     return decorator
 
 
-def pil_to_base64(img: Image.Image, format: str = "PNG") -> str:
+def pil_to_base64(img: Image.Image, image_format: str = "PNG") -> str:
     """将PIL.Image编码为base64字符串"""
     buf = BytesIO()
-    img.save(buf, format=format)
+    img.save(buf, format=image_format)
     return base64.b64encode(buf.getvalue()).decode("utf-8")
