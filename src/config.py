@@ -1,4 +1,12 @@
+import os
 import logging
+
+# 从 local_config.py 加载 API Key（不提交到仓库）
+try:
+    from local_config import DASHSCOPE_API_KEY  # type: ignore
+    os.environ.setdefault("DASHSCOPE_API_KEY", DASHSCOPE_API_KEY)
+except ImportError:
+    pass  # 允许通过环境变量等其他方式配置
 
 MODEL_NAME = "qwen3.5-omni-plus"
 MAX_PIXELS = 4_000_000
