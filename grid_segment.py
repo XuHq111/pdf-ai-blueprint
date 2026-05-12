@@ -17,6 +17,7 @@ DEFAULT_DPI = 200
 DEFAULT_CELL_SIZE = 40  # 网格大小（像素）
 DEFAULT_MIN_CELLS = 4    # 最小连通格子数，过滤单格噪点
 DEFAULT_MIN_AREA = 500   # 最小区域面积（像素），过滤噪声
+DEFAULT_MIN_AREA_RATIO = 0.005  # 最小区域相对面积比
 DEFAULT_MAX_AREA_RATIO = 0.5  # 最大区域面积占比，超过此比例（整页连线区）丢弃
 DEFAULT_PADDING = 20     # 裁剪外扩（像素）
 DEFAULT_ERODE_SIZE = 0   # 形态学腐蚀核大小，0=不腐蚀
@@ -150,6 +151,7 @@ def segment(
     cell_size: int = DEFAULT_CELL_SIZE,
     min_cells: int = DEFAULT_MIN_CELLS,
     min_area: int = DEFAULT_MIN_AREA,
+    min_area_ratio: float = DEFAULT_MIN_AREA_RATIO,
     max_area_ratio: float = DEFAULT_MAX_AREA_RATIO,
     erode_size: int = DEFAULT_ERODE_SIZE,
     border_margin: int = DEFAULT_BORDER_MARGIN,
@@ -230,6 +232,14 @@ def segment(
         if not contained:
             kept.append(r)
 
+    # 相对面积过滤
+    if kept and min_area_ratio > 0:
+        max_kept_area = kept[0]["area"]
+        min_rel_area = max_kept_area * min_area_ratio
+        before = len(kept)
+        kept = [r for r in kept if r["area"] >= min_rel_area]
+        print(f"  相对面积过滤: {before - len(kept)}个区域被丢弃 (<{min_area_ratio*100:.1f}% of max)")
+
     # Step 7: 裁剪最终区域
     regions = []
     full_img = Image.fromarray(np.array(gray)).convert("RGB")
@@ -262,6 +272,7 @@ if __name__ == "__main__":
     parser.add_argument("--cell-size", type=int, default=DEFAULT_CELL_SIZE, help="网格大小(px)")
     parser.add_argument("--min-cells", type=int, default=DEFAULT_MIN_CELLS, help="最小连通格子数")
     parser.add_argument("--min-area", type=int, default=DEFAULT_MIN_AREA, help="最小区域面积(px)")
+    parser.add_argument("--min-area-ratio", type=float, default=DEFAULT_MIN_AREA_RATIO, help="最小区域相对面积比")
     parser.add_argument("--max-area-ratio", type=float, default=DEFAULT_MAX_AREA_RATIO, help="最大区域面积占比,0~1")
     parser.add_argument("--erode-size", type=int, default=DEFAULT_ERODE_SIZE, help="腐蚀核大小,0=不腐蚀")
     parser.add_argument("--border-margin", type=int, default=DEFAULT_BORDER_MARGIN, help="边缘擦除宽度(px),0=不擦除")
@@ -271,7 +282,8 @@ if __name__ == "__main__":
         args.input, args.output_dir,
         page=args.page, dpi=args.dpi,
         cell_size=args.cell_size, min_cells=args.min_cells,
-        min_area=args.min_area, max_area_ratio=args.max_area_ratio,
+        min_area=args.min_area, min_area_ratio=args.min_area_ratio,
+        max_area_ratio=args.max_area_ratio,
         erode_size=args.erode_size,
         border_margin=args.border_margin,
     )
