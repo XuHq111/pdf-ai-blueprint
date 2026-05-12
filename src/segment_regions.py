@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from .config import (
-    GRID_CELL_SIZE, GRID_MIN_CELLS, GRID_MIN_AREA, GRID_MAX_AREA_RATIO,
+    GRID_CELL_SIZE, GRID_MIN_CELLS, GRID_MIN_AREA, GRID_MIN_AREA_RATIO, GRID_MAX_AREA_RATIO,
     GRID_BORDER_MARGIN, GRID_BLACK_THRESHOLD, GRID_BLACK_RATIO,
 )
 
@@ -148,6 +148,14 @@ def segment_regions(image: Image.Image, output_dir: str) -> list[dict]:
                 break
         if not contained:
             kept.append(r)
+
+    # Step 5.5: 相对面积过滤
+    if kept and GRID_MIN_AREA_RATIO > 0:
+        max_kept_area = kept[0]["area"]
+        min_rel_area = max_kept_area * GRID_MIN_AREA_RATIO
+        before = len(kept)
+        kept = [r for r in kept if r["area"] >= min_rel_area]
+        logger.info("相对面积过滤: 丢弃%d个区域 (<%.1f%% of max)", before - len(kept), GRID_MIN_AREA_RATIO * 100)
 
     # Step 6: 生成可视化图 + 归一化坐标
     viz = gray.convert("RGB")

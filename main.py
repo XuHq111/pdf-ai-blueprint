@@ -5,12 +5,11 @@ import sys
 import argparse
 import logging
 import os
-import re
 import glob
 import traceback
 
 from src.config import (
-    DEFAULT_DPI, DEFAULT_PAGE, DEFAULT_OUTPUT_DIR, GRID_MIN_AREA_RATIO, setup_logging,
+    DEFAULT_DPI, DEFAULT_PAGE, DEFAULT_OUTPUT_DIR, setup_logging,
 )
 from src.pdf_to_image import pdf_to_image
 from src.segment_regions import segment_regions
@@ -19,36 +18,6 @@ from src.recognize_text import recognize_text
 from src.merge_results import merge_results
 
 logger = logging.getLogger(__name__)
-
-
-def _has_chinese(text: str) -> bool:
-    """判断文本是否包含中文字符"""
-    return bool(re.search(r'[一-鿿]', text))
-
-
-def _filter_small_no_chinese(crops: list[dict], texts: list[str]) -> tuple[list[dict], list[str]]:
-    """过滤小区域且不包含中文的碎片。"""
-    if not crops or GRID_MIN_AREA_RATIO <= 0:
-        return crops, texts
-
-    max_area = max((c["bbox"][2] - c["bbox"][0]) * (c["bbox"][3] - c["bbox"][1]) for c in crops)
-    min_rel_area = max_area * GRID_MIN_AREA_RATIO
-
-    filtered_crops = []
-    filtered_texts = []
-    dropped = 0
-    for crop, text in zip(crops, texts):
-        area = (crop["bbox"][2] - crop["bbox"][0]) * (crop["bbox"][3] - crop["bbox"][1])
-        if area < min_rel_area and not _has_chinese(text):
-            logger.info("丢弃区域[%d]: 小区域(%dpx < %.0f)且无中文", dropped, area, min_rel_area)
-            dropped += 1
-            continue
-        filtered_crops.append(crop)
-        filtered_texts.append(text)
-
-    if dropped:
-        logger.info("中文感知过滤: 丢弃 %d 个区域", dropped)
-    return filtered_crops, filtered_texts
 
 
 def process_pdf(pdf_path: str, output_dir: str, dpi: int, page: int) -> int:
@@ -81,9 +50,6 @@ def process_pdf(pdf_path: str, output_dir: str, dpi: int, page: int) -> int:
             logger.info("识别区域[%d/%d] ...", i + 1, len(crops))
             text = recognize_text(crop["image"])
             texts.append(text)
-
-        # 后处理：过滤小区域且不含中文的碎片
-        crops, texts = _filter_small_no_chinese(crops, texts)
 
         # Step 5: 汇总输出
         logger.info("--- Step 5/5: 汇总输出 ---")
