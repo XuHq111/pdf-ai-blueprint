@@ -15,6 +15,7 @@ from PIL import Image, ImageDraw
 
 DEFAULT_DPI = 200
 DEFAULT_CELL_SIZE = 40  # 网格大小（像素）
+DEFAULT_MIN_CELLS = 4    # 最小连通格子数，过滤单格噪点
 DEFAULT_MIN_AREA = 500   # 最小区域面积（像素），过滤噪声
 DEFAULT_MAX_AREA_RATIO = 0.5  # 最大区域面积占比，超过此比例（整页连线区）丢弃
 DEFAULT_PADDING = 20     # 裁剪外扩（像素）
@@ -147,6 +148,7 @@ def segment(
     page: int = 0,
     dpi: int = DEFAULT_DPI,
     cell_size: int = DEFAULT_CELL_SIZE,
+    min_cells: int = DEFAULT_MIN_CELLS,
     min_area: int = DEFAULT_MIN_AREA,
     max_area_ratio: float = DEFAULT_MAX_AREA_RATIO,
     erode_size: int = DEFAULT_ERODE_SIZE,
@@ -202,6 +204,8 @@ def segment(
     total_area = img_w * img_h
     max_area = total_area * max_area_ratio
     for i, cluster in enumerate(clusters):
+        if len(cluster) < min_cells:
+            continue
         bbox = cluster_to_bbox(cluster, cell_size, img_w, img_h)
         area = (bbox[2] - bbox[0]) * (bbox[3] - bbox[1])
         if area < min_area:
@@ -229,17 +233,17 @@ def segment(
     # Step 7: 裁剪最终区域
     regions = []
     full_img = Image.fromarray(np.array(gray)).convert("RGB")
-    for r in kept:
+    for seq, r in enumerate(kept):
         bbox = r["bbox"]
         crop = full_img.crop(bbox)
-        filename = f"crop_{r['index']:03d}.png"
+        filename = f"crop_{seq:03d}.png"
         crop.save(os.path.join(output_dir, filename))
 
         draw.rectangle(bbox, outline="blue", width=3)
-        draw.text((bbox[0] + 2, bbox[1] + 2), str(r["index"]), fill="blue")
+        draw.text((bbox[0] + 2, bbox[1] + 2), str(seq), fill="blue")
 
         regions.append({"index": r["index"], "bbox": bbox, "area": r["area"], "file": filename})
-        print(f"  保留区域[{r['index']}]: bbox={bbox}, area={r['area']}px, cells={r['cells']}")
+        print(f"  保留区域[{seq}](原索引{r['index']}): bbox={bbox}, area={r['area']}px, cells={r['cells']}")
 
     viz.save(os.path.join(output_dir, "page_grid_viz.png"))
     print(f"有效区域: {len(regions)} 个")
@@ -256,6 +260,7 @@ if __name__ == "__main__":
     parser.add_argument("--page", type=int, default=0, help="页码")
     parser.add_argument("--dpi", type=int, default=DEFAULT_DPI, help="渲染DPI")
     parser.add_argument("--cell-size", type=int, default=DEFAULT_CELL_SIZE, help="网格大小(px)")
+    parser.add_argument("--min-cells", type=int, default=DEFAULT_MIN_CELLS, help="最小连通格子数")
     parser.add_argument("--min-area", type=int, default=DEFAULT_MIN_AREA, help="最小区域面积(px)")
     parser.add_argument("--max-area-ratio", type=float, default=DEFAULT_MAX_AREA_RATIO, help="最大区域面积占比,0~1")
     parser.add_argument("--erode-size", type=int, default=DEFAULT_ERODE_SIZE, help="腐蚀核大小,0=不腐蚀")
@@ -265,8 +270,8 @@ if __name__ == "__main__":
     segment(
         args.input, args.output_dir,
         page=args.page, dpi=args.dpi,
-        cell_size=args.cell_size, min_area=args.min_area,
-        max_area_ratio=args.max_area_ratio,
+        cell_size=args.cell_size, min_cells=args.min_cells,
+        min_area=args.min_area, max_area_ratio=args.max_area_ratio,
         erode_size=args.erode_size,
         border_margin=args.border_margin,
     )

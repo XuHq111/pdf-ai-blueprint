@@ -23,6 +23,7 @@ RETRY_BASE_DELAY = 1  # seconds, exponential backoff: 1, 2, 4
 
 # 网格分割参数
 GRID_CELL_SIZE = 40      # 网格大小（像素）
+GRID_MIN_CELLS = 4       # 最小连通格子数（低于此数的碎片直接丢弃）
 GRID_MIN_AREA = 500      # 最小区域面积（像素）
 GRID_MAX_AREA_RATIO = 0.5  # 最大区域面积占比
 GRID_BORDER_MARGIN = 200 # 边缘擦除宽度（像素）

@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from .config import (
-    GRID_CELL_SIZE, GRID_MIN_AREA, GRID_MAX_AREA_RATIO,
+    GRID_CELL_SIZE, GRID_MIN_CELLS, GRID_MIN_AREA, GRID_MAX_AREA_RATIO,
     GRID_BORDER_MARGIN, GRID_BLACK_THRESHOLD, GRID_BLACK_RATIO,
 )
 
@@ -122,6 +122,9 @@ def segment_regions(image: Image.Image, output_dir: str) -> list[dict]:
     candidates = []
 
     for i, cluster in enumerate(clusters):
+        n_cells = len(cluster)
+        if n_cells < GRID_MIN_CELLS:
+            continue
         bbox_abs = _cluster_to_bbox(cluster, GRID_CELL_SIZE, img_w, img_h)
         area = (bbox_abs[2] - bbox_abs[0]) * (bbox_abs[3] - bbox_abs[1])
         if area < GRID_MIN_AREA:
@@ -129,7 +132,7 @@ def segment_regions(image: Image.Image, output_dir: str) -> list[dict]:
         if area > max_area:
             logger.info("丢弃巨块区域[%d]: area=%d (超过%.0f%%页面)", i, area, GRID_MAX_AREA_RATIO * 100)
             continue
-        candidates.append({"index": i, "bbox_abs": bbox_abs, "area": area, "cells": len(cluster)})
+        candidates.append({"index": i, "bbox_abs": bbox_abs, "area": area, "cells": n_cells})
 
     # Step 5: 去重 —— 小区域被大区域包含则丢弃
     candidates.sort(key=lambda r: r["area"], reverse=True)
