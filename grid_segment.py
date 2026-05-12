@@ -17,7 +17,7 @@ DEFAULT_DPI = 200
 DEFAULT_CELL_SIZE = 40  # 网格大小（像素）
 DEFAULT_MIN_CELLS = 4    # 最小连通格子数，过滤单格噪点
 DEFAULT_MIN_AREA = 500   # 最小区域面积（像素），过滤噪声
-DEFAULT_MIN_AREA_RATIO = 0.005  # 最小区域相对面积比
+DEFAULT_MIN_AREA_RATIO = 0  # 最小区域相对面积比（0=禁用）
 DEFAULT_MAX_AREA_RATIO = 0.5  # 最大区域面积占比，超过此比例（整页连线区）丢弃
 DEFAULT_PADDING = 20     # 裁剪外扩（像素）
 DEFAULT_ERODE_SIZE = 0   # 形态学腐蚀核大小，0=不腐蚀
