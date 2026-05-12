@@ -62,8 +62,14 @@ def _clean_json(text: str) -> str:
     return text
 
 
-def _parse_regions(content: str) -> list[dict]:
-    """解析API返回的JSON为区域列表，校验格式"""
+def _parse_regions(content: str, ref_width: int = 0, ref_height: int = 0) -> list[dict]:
+    """解析API返回的JSON为区域列表，校验格式并归一化坐标。
+
+    Args:
+        content: API返回的JSON字符串
+        ref_width: 降采样图宽度（用于像素坐标→归一化的转换）
+        ref_height: 降采样图高度
+    """
     try:
         regions = json.loads(content)
     except json.JSONDecodeError as e:
@@ -91,7 +97,19 @@ def _parse_regions(content: str) -> list[dict]:
             logger.warning("跳过区域[%d]: bbox格式无效 (需要4个值，实际%d个)", i, len(bbox) if isinstance(bbox, (list, tuple)) else 0)
             continue
         coords = [float(x) for x in bbox]
-        # 校验归一化坐标范围
+
+        # 自动检测：如果坐标值明显>1.0，说明模型返回的是像素坐标，需要归一化
+        if ref_width > 0 and ref_height > 0:
+            if any(abs(c) > 2.0 for c in coords):
+                coords = [
+                    coords[0] / ref_width,
+                    coords[1] / ref_height,
+                    coords[2] / ref_width,
+                    coords[3] / ref_height,
+                ]
+                logger.debug("区域[%d]: 像素坐标→归一化 [%.3f,%.3f,%.3f,%.3f]", i, *coords)
+
+        # 校验归一化坐标范围（容差±0.05）
         for c in coords:
             if c < -0.05 or c > 1.05:
                 logger.warning("区域[%d] bbox坐标%.4f超出预期范围[0,1]", i, c)
@@ -105,16 +123,17 @@ def locate_regions(image: Image.Image, output_dir: str) -> list[dict]:
     os.makedirs(output_dir, exist_ok=True)
 
     downsampled, _scale = downsample(image)
+    ds_w, ds_h = downsampled.size
     output_path = os.path.join(output_dir, "page_0_downsampled.png")
     downsampled.save(output_path, "PNG")
-    logger.info("降采样图已保存: %s", output_path)
+    logger.info("降采样图已保存: %s (%dx%d)", output_path, ds_w, ds_h)
 
     image_data_url = pil_to_data_url(downsampled)
     raw_content = _call_locate_api(image_data_url)
     logger.debug("定位API原始返回: %s", raw_content[:500])
 
     cleaned = _clean_json(raw_content)
-    regions = _parse_regions(cleaned)
+    regions = _parse_regions(cleaned, ref_width=ds_w, ref_height=ds_h)
 
     if not regions:
         logger.warning("定位完成但未识别到任何文字区域，请检查输入图纸或模型返回")

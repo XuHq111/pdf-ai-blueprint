@@ -3,3 +3,4 @@ local_config.py
 __pycache__/
 *.pyc
 out/
+out_segments/

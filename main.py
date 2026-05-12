@@ -9,7 +9,7 @@ from src.config import (
     DEFAULT_DPI, DEFAULT_PAGE, DEFAULT_OUTPUT_DIR, setup_logging,
 )
 from src.pdf_to_image import pdf_to_image
-from src.locate_regions import locate_regions
+from src.segment_regions import segment_regions
 from src.crop_images import crop_images
 from src.recognize_text import recognize_text
 from src.merge_results import merge_results
@@ -51,14 +51,14 @@ def main():
         logger.info("--- Step 1/5: PDF转高清图 ---")
         full_img = pdf_to_image(args.input, args.output_dir, page=args.page, dpi=args.dpi)
 
-        # Step 2: 全局定位
-        logger.info("--- Step 2/5: 全局定位 ---")
-        regions = locate_regions(full_img, args.output_dir)
+        # Step 2: 网格分割
+        logger.info("--- Step 2/5: 网格分割 ---")
+        regions = segment_regions(full_img, args.output_dir)
         if not regions:
-            logger.warning("未检测到任何文字区域，输出空结果")
+            logger.warning("未检测到任何有效区域，输出空结果")
             merge_results([], [], args.output_dir, page=args.page)
             return 0
-        logger.info("检测到 %d 个文字区域", len(regions))
+        logger.info("分割出 %d 个区域", len(regions))
 
         # Step 3: 切割小图
         logger.info("--- Step 3/5: 切割图片 ---")
